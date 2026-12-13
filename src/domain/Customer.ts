@@ -24,10 +24,10 @@ export class Customer implements Identifiable {
     getTickets(): Ticket[]{
         return [... this.tickets]
     }
-    finTicket(ticketId : String): Ticket | undefined {
+    findTicket(ticketId : string): Ticket | undefined {
         return this.tickets.find((tickets) => tickets.getId() === ticketId)
     }
-    canBuy(concert: Concert): Boolean {
+    canBuy(concert: Concert): boolean {
         const count = this.tickets.filter(
             (tickets) => tickets.getConcert().getId() === concert.getId() && !tickets.isRefunded(),
         ).length
