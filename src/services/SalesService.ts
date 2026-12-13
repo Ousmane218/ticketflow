@@ -27,6 +27,9 @@ export class SalesService {
   }
 
   buyTicket(customerId: string, concertId: string, seatId: string, now: Date): BuyResult {
+   if (!Number.isFinite(now.getTime())) {
+      return { ok: false, reason: 'Invalid purchase date' }
+    }
     const customer = this.customers.findById(customerId)
     const concert = this.concerts.findById(concertId)
     const seat = concert?.getSeatById(seatId)
@@ -45,8 +48,10 @@ export class SalesService {
     }
 
     const ticket = new Ticket(crypto.randomUUID(), customer.getId(), concert, seat, seat.getPrice(), now)
-    this.tickets.save(ticket)
+      this.tickets.save(ticket)
     customer.addTicket(ticket)
+    this.customers.save(customer)
+    this.concerts.save(concert)
     return { ok: true, ticket }
   }
 }

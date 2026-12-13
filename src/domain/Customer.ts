@@ -5,7 +5,7 @@ import type { Ticket } from './Ticket.ts'
 const Max_Ticket_per_concert = 5
 
 export class Customer implements Identifiable {
-    private id:string
+    private readonly id:string
     private name: string 
     private tickets : Ticket[]
 
