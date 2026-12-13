@@ -1,3 +1,1 @@
-export interface Identifiable {
-    getId (): string 
-}
+export interface Identifiable { getId(): string }
