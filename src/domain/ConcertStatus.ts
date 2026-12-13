@@ -1,0 +1,5 @@
+export enum ConcertStatus {
+  SCHEDULED = "SCHEDULED",
+  CANCELLED = "CANCELLED",
+  COMPLETED = "COMPLETED",
+}
