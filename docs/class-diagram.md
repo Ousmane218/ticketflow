@@ -1,6 +1,64 @@
 # Class diagram: TicketFlow (Concert Ticketing)
 
 
+## 1. Overview
+
+```mermaid
+classDiagram
+    direction TB
+    class Identifiable {
+        <<interface>>
+    }
+    class ConcertService {
+        <<service>>
+    }
+    class SalesService {
+        <<service>>
+    }
+    class TicketService {
+        <<service>>
+    }
+    class Repository~T~ {
+        <<interface>>
+    }
+    class InMemoryRepository~T~
+    class Concert
+    class Seat {
+        <<abstract>>
+    }
+    class StandardSeat
+    class VipSeat
+    class CustomSeat
+    class Customer
+    class Ticket
+    class RefundPolicy {
+        <<interface>>
+    }
+    class StandardRefundPolicy
+    class CancellationRefundPolicy
+
+    Seat <|-- StandardSeat
+    Seat <|-- VipSeat
+    Seat <|-- CustomSeat
+    RefundPolicy <|.. StandardRefundPolicy
+    RefundPolicy <|.. CancellationRefundPolicy
+    Repository <|.. InMemoryRepository
+    Concert "1" *-- "1..*" Seat : contains
+    Customer "1" o-- "0..*" Ticket : holds
+    Ticket "0..*" --> "1" Concert : is for
+    Ticket "0..*" --> "1" Seat : reserves
+    ConcertService "1" --> "1" Repository : concerts
+    SalesService "1" --> "3" Repository : concerts, customers, tickets
+    TicketService "1" --> "2" Repository : concerts, tickets
+    TicketService ..> RefundPolicy : uses
+    Identifiable <|.. Concert
+    Identifiable <|.. Customer
+    Identifiable <|.. Ticket
+    Repository ..> Identifiable : T extends
+```
+
+## 2. Complete diagram
+
 ```mermaid
 classDiagram
     direction TB
@@ -225,3 +283,4 @@ classDiagram
     Identifiable <|.. Ticket
     Repository ..> Identifiable : T extends
 ```
+
