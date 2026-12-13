@@ -1,5 +1,5 @@
 import type { SalesService } from '../services/SalesService.ts'
-import type { Seat } from ',,/domain/Seat.ts'
+import type { Seat } from '../domain/Seat.ts'
 import type { Concert } from '../domain/Concert.ts'
 
 export class SalesScreen {
@@ -43,7 +43,7 @@ export class SalesScreen {
   }
   private renderSeatMap(concert: Concert): void {
     const title = document.createElement('h3')
-    title.textContent = 'Seats: ${concert.getTitle()'
+    title.textContent = `Seats: ${concert.getTitle()}`
     this.root.append(title)
 
      const sections = new Map<string, Seat[]>()
