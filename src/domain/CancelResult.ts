@@ -1,4 +1,4 @@
 export interface CancelResult {
-    success: boolean;
-    message: string;
+    ok: boolean;
+    reason: string;
 }

@@ -1,7 +1,7 @@
-import { SeatStatus } from "../domain/seatStatus";
+import { SeatStatus } from "../domain/SeatStatus";
 
 export abstract class Seat {
-  protected id: string;
+  protected readonly id: string;
   protected section: string;
   protected row: string;
   protected seatNumber: number;

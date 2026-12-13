@@ -25,22 +25,22 @@ export class ConcertService {
   ): CreateResult {
     if (!id.trim() || !title.trim() || !artist.trim() || !venue.trim()) {
       return {
-        success: false,
-        message: "Concert id, title, artist, and venue are required.",
+        ok: false,
+        reason: "Concert id, title, artist, and venue are required.",
       };
     }
 
     if (this.concerts.findById(id)) {
       return {
-        success: false,
-        message: `A concert with id "${id}" already exists.`,
+        ok: false,
+        reason: `A concert with id "${id}" already exists.`,
       };
     }
 
     if (!seats || seats.length === 0) {
       return {
-        success: false,
-        message: "A concert must have at least one seat.",
+        ok: false,
+        reason: "A concert must have at least one seat.",
       };
     }
 
@@ -49,16 +49,16 @@ export class ConcertService {
       startDateTime.getTime() >= endDateTime.getTime()
     ) {
       return {
-        success: false,
-        message:
+        ok: false,
+        reason:
           "Invalid schedule: entrance must open by start time, and start time must be before end time.",
       };
     }
 
-    if (endDateTime.getTime() <= now.getTime()) {
+    if (endDateTime.getTime() <= now.getTime() && startDateTime.getTime()<= now.getTime()) {
       return {
-        success: false,
-        message: "Cannot create a concert that has already ended.",
+        ok: false,
+        reason: "Cannot create a concert that has already ended.",
       };
     }
 
@@ -77,8 +77,8 @@ export class ConcertService {
     this.concerts.save(concert);
 
     return {
-      success: true,
-      message: "Concert created successfully.",
+      ok: true,
+      reason: "Concert created okfully.",
       concert,
     };
   }
@@ -88,22 +88,22 @@ export class ConcertService {
 
     if (!concert) {
       return {
-        success: false,
-        message: `Concert "${concertId}" not found.`,
+        ok: false,
+        reason: `Concert "${concertId}" not found.`,
       };
     }
 
     if (concert.isCancelled()) {
       return {
-        success: false,
-        message: "Concert is already cancelled.",
+        ok: false,
+        reason: "Concert is already cancelled.",
       };
     }
 
-    if (concert.hasEnded(now)) {
+    if (concert.hasEnded(now) && concert.hasStarted(now)) {
       return {
-        success: false,
-        message: "Cannot cancel a concert that has already ended.",
+        ok: false,
+        reason: "Cannot cancel a concert that has already ended.",
       };
     }
 
@@ -111,8 +111,8 @@ export class ConcertService {
     this.concerts.save(concert);
 
     return {
-      success: true,
-      message: "Concert cancelled successfully.",
+      ok: true,
+      reason: "Concert cancelled okfully.",
     };
   }
 }

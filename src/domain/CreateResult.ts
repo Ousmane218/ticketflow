@@ -1,7 +1,7 @@
 import { Concert } from "./Concert";
 
 export interface CreateResult {
-  success: boolean;
-  message: string;
+  ok: boolean;
+  reason: string;
   concert?: Concert;
 }

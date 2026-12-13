@@ -1,9 +1,9 @@
-import { ConcertStatus } from "./concertStatus";
+import { ConcertStatus } from "./ConcertStatus";
 import type { Identifiable } from "./Identifiable";
 import { Seat } from "./Seat";
 
 export class Concert implements Identifiable {
-  private id: string;
+  private readonly id: string;
   private title: string;
   private artist: string;
   private supportingActs: string[];
@@ -110,7 +110,7 @@ export class Concert implements Identifiable {
   canSellTickets(now: Date = new Date()): boolean {
     return (
       !this.isCancelled() &&
-      !this.hasEnded(now) &&
+      !this.hasStarted(now) &&
       this.getAvailableSeats().length > 0
     );
   }
