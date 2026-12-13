@@ -55,10 +55,10 @@ export class ConcertService {
       };
     }
 
-    if (endDateTime.getTime() <= now.getTime() && startDateTime.getTime()<= now.getTime()) {
+    if (startDateTime.getTime()<= now.getTime()) {
       return {
         ok: false,
-        reason: "Cannot create a concert that has already ended.",
+        reason: "Cannot create a concert that has already started.",
       };
     }
 
@@ -100,10 +100,10 @@ export class ConcertService {
       };
     }
 
-    if (concert.hasEnded(now) && concert.hasStarted(now)) {
+    if (concert.hasStarted(now)) {
       return {
         ok: false,
-        reason: "Cannot cancel a concert that has already ended.",
+        reason: "Cannot cancel a concert that has already started.",
       };
     }
 
