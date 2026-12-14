@@ -29,6 +29,18 @@ export class ConcertService {
         reason: "Concert id, title, artist, and venue are required.",
       };
     }
+    const dates = [entranceOpeningTime, startDateTime, endDateTime, now];
+
+    if (
+      dates.some(
+        (d) => !(d instanceof Date) || Number.isNaN(d.getTime())
+      )
+    ) {
+      return {
+        ok: false,
+        reason: "Invalid date provided.",
+      };
+    }
 
     if (this.concerts.findById(id)) {
       return {
@@ -55,12 +67,45 @@ export class ConcertService {
       };
     }
 
-    if (startDateTime.getTime()<= now.getTime()) {
+    if (startDateTime.getTime() <= now.getTime()) {
       return {
         ok: false,
         reason: "Cannot create a concert that has already started.",
       };
     }
+
+    const seenSeatIds = new Set<string>();
+
+for (const seat of seats) {
+  if (!seat.getId() || seat.getId().trim().length === 0) {
+    return {
+      ok: false,
+      reason: "Seat ID cannot be empty.",
+    };
+  }
+
+  if (seenSeatIds.has(seat.getId())) {
+    return {
+      ok: false,
+      reason: `Duplicate seat ID '${seat.getId()}' within the concert.`,
+    };
+  }
+
+  seenSeatIds.add(seat.getId());
+}
+for(const seat of seats){
+if (
+  typeof seat.getPrice() !== "number" ||
+  Number.isNaN(seat.getPrice()) ||
+  !Number.isFinite(seat.getPrice()) ||
+  seat.getPrice() < 0
+) {
+  return {
+    ok: false,
+    reason: `Invalid price for seat '${seat.getId()}'.`,
+  };
+}
+}
 
     const concert = new Concert(
       id,
