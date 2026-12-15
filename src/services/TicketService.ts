@@ -75,6 +75,13 @@ export class TicketService {
             return { ok: false, reason: "Concert not found." };
         }
 
+        if (!Number.isFinite(now.getTime())) {
+            return {
+                ok: false,
+                reason: "Invalid refund date."
+            };
+        }
+
         // Cancellation overrides the standard refund deadline.
         const policy: RefundPolicy = concert.isCancelled()
             ? this.cancellationPolicy

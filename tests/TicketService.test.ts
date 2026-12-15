@@ -262,6 +262,36 @@ describe("TicketService", () => {
             expect(seat.isAvailable()).toBe(false);
             expect(newTicket.isActive()).toBe(true);
         });
+
+        it("should refuse a refund with an invalid date", () => {
+            const result = service.requestRefund(
+                "T001", "C001", new Date(NaN)
+            );
+
+            expect(result).toEqual({
+                ok: false,
+                reason: "Invalid refund date."
+            });
+
+            expect(ticket.isActive()).toBe(true);
+            expect(seat.isAvailable()).toBe(false);
+        });
+
+        it("should refuse an invalid refund date even if the concert is cancelled", () => {
+            concert.cancelConcert();
+
+            const result = service.requestRefund(
+                "T001", "C001", new Date(NaN)
+            );
+
+            expect(result).toEqual({
+                ok: false,
+                reason: "Invalid refund date."
+            });
+
+            expect(ticket.isActive()).toBe(true);
+            expect(seat.isAvailable()).toBe(false);
+        });
     });
 
     describe("Validate ticket at entrance", () => {
