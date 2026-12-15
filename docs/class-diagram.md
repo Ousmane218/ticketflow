@@ -1,5 +1,6 @@
-# Class diagram: TicketFlow (Concert Ticketing)
+# Class Diagram — TicketFlow (Concert Ticketing)
 
+*Core overview and complete class diagram originally authored by Pierre (Member B), audited and aligned against the final `src/domain/`, `src/services/`, and `src/storage/` source files.*
 
 ## 1. Overview
 
@@ -50,14 +51,14 @@ classDiagram
     ConcertService "1" --> "1" Repository : concerts
     SalesService "1" --> "3" Repository : concerts, customers, tickets
     TicketService "1" --> "2" Repository : concerts, tickets
-    TicketService ..> RefundPolicy : uses
+    TicketService "1" --> "2" RefundPolicy : holds policies
     Identifiable <|.. Concert
     Identifiable <|.. Customer
     Identifiable <|.. Ticket
     Repository ..> Identifiable : T extends
 ```
 
-## 2. Complete diagram
+## 2. Complete Core Diagram
 
 ```mermaid
 classDiagram
@@ -72,8 +73,8 @@ classDiagram
         class ConcertService {
             <<service>>
             -concerts: Repository~Concert~
-            +createConcert(id: string, title: string, artist: string, venue: string, entranceOpeningTime: Date, startDateTime: Date, endDateTime: Date, seats: Seat[], now: Date, genre?: string) CreateResult
             +ConcertService(concerts: Repository~Concert~)
+            +createConcert(id: string, title: string, artist: string, venue: string, entranceOpeningTime: Date, startDateTime: Date, endDateTime: Date, seats: Seat[], now: Date, genre?: string) CreateResult
             +cancelConcert(concertId: string, now: Date) CancelResult
         }
         class SalesService {
@@ -89,6 +90,8 @@ classDiagram
             <<service>>
             -concerts: Repository~Concert~
             -tickets: Repository~Ticket~
+            -standardPolicy: RefundPolicy
+            -cancellationPolicy: RefundPolicy
             +TicketService(concerts: Repository~Concert~, tickets: Repository~Ticket~)
             +viewMyTickets(customerId: string) Ticket[]
             +requestRefund(ticketId: string, customerId: string, now: Date) RefundResult
@@ -159,6 +162,7 @@ classDiagram
             +calculateRefund(ticket: Ticket) number
         }
         class StandardRefundPolicy {
+            -REFUND_DEADLINE_MS: number$
             +isEligible(ticket: Ticket, concert: Concert, now: Date) boolean
             +calculateRefund(ticket: Ticket) number
         }
@@ -248,6 +252,9 @@ classDiagram
             +VipSeat(id: string, section: string, row: string, seatNumber: number, basePrice: number, loungeAccess?: boolean, meetAndGreetIncluded?: boolean, complimentaryDrink?: boolean, isAccessible?: boolean, hasObstructedView?: boolean)
             +getPrice() number
             +getLabel() string
+            +hasLoungeAccess() boolean
+            +hasMeetAndGreet() boolean
+            +hasComplimentaryDrink() boolean
         }
         class CustomSeat {
             -categoryName: string
@@ -257,7 +264,6 @@ classDiagram
             +getLabel() string
         }
     }
-
 
     Repository <|.. InMemoryRepository
     Seat <|-- StandardSeat
@@ -272,9 +278,9 @@ classDiagram
     ConcertService "1" --> "1" Repository : concerts
     SalesService "1" --> "3" Repository : concerts, customers, tickets
     TicketService "1" --> "2" Repository : concerts, tickets
+    TicketService "1" --> "2" RefundPolicy : holds policies
     ConcertService ..> Concert : creates
     SalesService ..> Ticket : creates
-    TicketService ..> RefundPolicy : uses
     Concert ..> ConcertStatus
     Seat ..> SeatStatus
     Ticket ..> TicketStatus
@@ -284,3 +290,15 @@ classDiagram
     Repository ..> Identifiable : T extends
 ```
 
+## 3. Modeling Notes
+
+- **Multiplicity `Ticket "0..*" --> "1" Seat`:** A seat can be referenced by multiple historical `Ticket` instances over time (for example, after a ticket is refunded and the released seat is resold), while at most one active ticket reserves the seat at any given moment.
+- **`TicketService` and `RefundPolicy`:** `TicketService` instantiates and stores two `private readonly` policy references (`standardPolicy` and `cancellationPolicy`), which is a held association rather than a temporary method-level dependency.
+- **Service Result Types:** Operation outcomes are returned as structured result objects rather than throwing exceptions for expected business-rule rejections:
+  - `CreateResult` (`src/domain/CreateResult.ts`): `{ ok: boolean; reason: string; concert?: Concert }`
+  - `CancelResult` (`src/domain/CancelResult.ts`): `{ ok: boolean; reason: string }`
+  - `BuyResult` (`src/services/SalesService.ts`): `{ ok: true; ticket: Ticket } | { ok: false; reason: string }`
+  - `RefundResult` (`src/services/TicketService.ts`): `{ ok: true; amount: number } | { ok: false; reason: string }`
+  - `ValidationResult` (`src/services/TicketService.ts`): `{ ok: true } | { ok: false; reason: string }`
+- **File Casing Note:** `VipSeat` is declared in `src/domain/VIPSeat.ts`.
+- **Enum Status Note:** `ConcertStatus.COMPLETED` is defined in `src/domain/ConcertStatus.ts` but is not currently assigned by `Concert` or `ConcertService`; ended concerts are detected via `Concert.hasEnded(now)`.
