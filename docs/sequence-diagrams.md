@@ -251,19 +251,26 @@ sequenceDiagram
         CS-->>UI: { ok: false, reason }
         UI-->>Org: displays rejection reason
     else concert found
-        CS->>C: isCancelled()
-        C-->>CS: cancelled: boolean
-        CS->>C: hasStarted(now)
-        C-->>CS: started: boolean
-
-        alt already cancelled or already started
-            CS-->>UI: { ok: false, reason }
+        CS->>C: getEntranceOpeningTime() / getStartDateTime() / getEndDateTime()
+        C-->>CS: schedule dates
+        alt any concert date or now is invalid (NaN)
+            CS-->>UI: { ok: false, reason: "Invalid date provided." }
             UI-->>Org: displays rejection reason
-        else scheduled and not yet started
-            CS->>C: cancelConcert()
-            CS->>CR: save(concert)
-            CS-->>UI: { ok: true, reason }
-            UI-->>Org: refreshes dashboard (status = CANCELLED)
+        else all dates valid
+            CS->>C: isCancelled()
+            C-->>CS: cancelled: boolean
+            CS->>C: hasStarted(now)
+            C-->>CS: started: boolean
+
+            alt already cancelled or already started
+                CS-->>UI: { ok: false, reason }
+                UI-->>Org: displays rejection reason
+            else scheduled and not yet started
+                CS->>C: cancelConcert()
+                CS->>CR: save(concert)
+                CS-->>UI: { ok: true, reason }
+                UI-->>Org: refreshes dashboard (status = CANCELLED)
+            end
         end
     end
 ```

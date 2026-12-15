@@ -14,7 +14,7 @@ import {
   getSeatCategoryInfo,
 } from './formatters.ts'
 
-type OrganizerFilter = 'ALL' | 'SCHEDULED' | 'CANCELLED' | 'UPCOMING' | 'ONGOING' | 'ENDED'
+type OrganizerFilter = 'ALL' | 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'UPCOMING' | 'ONGOING'
 
 type OrganizerFeedback =
   | { kind: 'success'; title: string; detail: string }
@@ -122,9 +122,14 @@ export class OrganizerScreen implements Screen {
 
     // Derived KPI statistics (strictly occupancy counts, never misrepresented as revenue)
     const scheduledCount = allConcerts.filter(
-      (c) => c.getStatus() === ConcertStatus.SCHEDULED,
+      (c) => c.getStatus(now) === ConcertStatus.SCHEDULED,
     ).length
-    const cancelledCount = allConcerts.filter((c) => c.isCancelled()).length
+    const completedCount = allConcerts.filter(
+      (c) => c.getStatus(now) === ConcertStatus.COMPLETED,
+    ).length
+    const cancelledCount = allConcerts.filter(
+      (c) => c.getStatus(now) === ConcertStatus.CANCELLED,
+    ).length
 
     let totalSeats = 0
     let soldSeats = 0
@@ -141,6 +146,7 @@ export class OrganizerScreen implements Screen {
     stats.append(
       this.buildStatCard('Total concerts', String(allConcerts.length)),
       this.buildStatCard('Scheduled', String(scheduledCount)),
+      this.buildStatCard('Completed', String(completedCount)),
       this.buildStatCard('Cancelled', String(cancelledCount)),
       this.buildStatCard('Seat occupancy', `${soldSeats}/${totalSeats} (${occupancyPct}%)`),
     )
@@ -205,10 +211,10 @@ export class OrganizerScreen implements Screen {
     const options: Array<{ value: OrganizerFilter; label: string }> = [
       { value: 'ALL', label: `All (${allConcerts.length})` },
       { value: 'SCHEDULED', label: 'Scheduled' },
+      { value: 'COMPLETED', label: 'Completed' },
       { value: 'CANCELLED', label: 'Cancelled' },
       { value: 'UPCOMING', label: 'Upcoming' },
       { value: 'ONGOING', label: 'Ongoing' },
-      { value: 'ENDED', label: 'Ended' },
     ]
 
     for (const option of options) {
@@ -312,19 +318,20 @@ export class OrganizerScreen implements Screen {
   }
 
   private matchesFilter(concert: Concert, now: Date): boolean {
+    const status = concert.getStatus(now)
     switch (this.statusFilter) {
       case 'ALL':
         return true
       case 'SCHEDULED':
-        return concert.getStatus() === ConcertStatus.SCHEDULED
+        return status === ConcertStatus.SCHEDULED
+      case 'COMPLETED':
+        return status === ConcertStatus.COMPLETED
       case 'CANCELLED':
-        return concert.isCancelled()
+        return status === ConcertStatus.CANCELLED
       case 'UPCOMING':
-        return !concert.isCancelled() && !concert.hasStarted(now)
+        return status === ConcertStatus.SCHEDULED && !concert.hasStarted(now)
       case 'ONGOING':
-        return !concert.isCancelled() && concert.hasStarted(now) && !concert.hasEnded(now)
-      case 'ENDED':
-        return !concert.isCancelled() && concert.hasEnded(now)
+        return status === ConcertStatus.SCHEDULED && concert.hasStarted(now)
     }
   }
 
@@ -332,12 +339,9 @@ export class OrganizerScreen implements Screen {
     concert: Concert,
     now: Date,
   ): { text: string; className: string } | null {
-    // Display-only temporal indicator derived from Concert methods without mutating ConcertStatus
-    if (concert.isCancelled()) {
+    const status = concert.getStatus(now)
+    if (status === ConcertStatus.CANCELLED || status === ConcertStatus.COMPLETED) {
       return null
-    }
-    if (concert.hasEnded(now)) {
-      return { text: 'Ended', className: 'badge-used' }
     }
     if (concert.hasStarted(now)) {
       return { text: 'In progress', className: 'badge-refunded' }
@@ -377,10 +381,16 @@ export class OrganizerScreen implements Screen {
       ),
     )
 
+    const status = concert.getStatus(now)
     const badges = createEl('div', 'category-tags')
-    const statusBadgeClass = concert.isCancelled() ? 'badge-cancelled' : 'badge-used'
+    const statusBadgeClass =
+      status === ConcertStatus.CANCELLED
+        ? 'badge-cancelled'
+        : status === ConcertStatus.COMPLETED
+          ? 'badge-refunded'
+          : 'badge-used'
     badges.append(
-      createEl('span', `status-badge ${statusBadgeClass}`, concert.getStatus()),
+      createEl('span', `status-badge ${statusBadgeClass}`, status),
     )
     const temporal = this.getTemporalDisplayBadge(concert, now)
     if (temporal) {
@@ -435,12 +445,20 @@ export class OrganizerScreen implements Screen {
 
     // Footer actions
     const footer = createEl('div', 'ticket-card-footer')
-    if (concert.isCancelled()) {
+    if (status === ConcertStatus.CANCELLED) {
       footer.append(
         createEl(
           'span',
           'ticket-status-note',
           'Cancelled — sales closed; active tickets eligible for cancellation refund.',
+        ),
+      )
+    } else if (status === ConcertStatus.COMPLETED) {
+      footer.append(
+        createEl(
+          'span',
+          'ticket-status-note',
+          'Completed — concert has ended.',
         ),
       )
     } else {
