@@ -68,6 +68,11 @@ export class Concert implements Identifiable {
   }
 
   getStatus(): ConcertStatus {
+    const now = new Date();
+    if(this.endDateTime<= now && this.status === ConcertStatus.SCHEDULED)
+    {
+       return this.status= ConcertStatus.COMPLETED;
+    }
     return this.status;
   }
 
