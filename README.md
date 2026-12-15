@@ -34,6 +34,30 @@ TicketFlow uses simulated identities, fictional Senegal-inspired sample concerts
 
 The core OOP domain model, service layer, generic repositories, and core unit tests were designed and implemented by the team according to the class, use-case, and sequence specifications. The final responsive frontend polish, integration test expansion, and documentation consolidation were developed with AI-assisted engineering tools while strictly preserving the team's domain classes, business rules, and service contracts.
 
+## Screenshots
+
+**Explore concerts** (customer)
+![Explore concerts](docs/screenshots/01-explore-concerts.png)
+
+**Seat map and purchase summary**
+![Seat map](docs/screenshots/02-seat-map-select.png)
+
+**Ticket purchased**
+![Purchase success](docs/screenshots/03-purchase-success.png)
+
+**Purchase refused with a clear message (limit of 5 tickets per concert)**
+![Purchase refused](docs/screenshots/04-purchase-refused.png)
+
+**My tickets**
+![My tickets](docs/screenshots/05-my-tickets.png)
+
+**Organizer dashboard**
+![Organizer dashboard](docs/screenshots/06-organizer.png)
+
+**Gate agent: access granted**
+![Gate validation](docs/screenshots/07-gate-validation.png)
+
+
 ## Install and run
 
 You need Node.js 22.12 or newer (check with `node -v`).
