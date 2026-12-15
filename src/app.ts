@@ -7,8 +7,9 @@ import { TicketService } from './services/TicketService.ts'
 import { InMemoryRepository } from './storage/InMemoryRepository.ts'
 import { AppClock } from './ui/AppClock.ts'
 import { seedDemoData, type DemoSeedSummary } from './ui/DemoSeeder.ts'
+import { GateScreen } from './ui/GateScreen.ts'
 import { MyTicketsScreen } from './ui/MyTicketsScreen.ts'
-import { PlaceholderScreen } from './ui/PlaceholderScreen.ts'
+import { OrganizerScreen } from './ui/OrganizerScreen.ts'
 import { SalesScreen } from './ui/SalesScreen.ts'
 import type { ConcertReader, Screen } from './ui/Screen.ts'
 import {
@@ -128,45 +129,25 @@ class AppController {
       () => this.navigateToCustomerScreen('explore'),
     )
 
-    const organizerPlaceholder = new PlaceholderScreen(
-      {
-        roleLabel: 'Organizer',
-        heading: 'Organizer dashboard — Stage 2 placeholder',
-        description:
-          'This role selector is wired for Stage 1 architecture verification. Full concert creation, seat-map configuration, and cancellation controls will be implemented in Stage 2.',
-        plannedFeatures: [
-          'View all scheduled, ongoing, ended, and cancelled concerts with seat occupancy.',
-          'Create new concerts with StandardSeat, VipSeat, and CustomSeat builders via ConcertService.',
-          'Cancel eligible concerts through ConcertService.cancelConcert() with immediate customer visibility.',
-        ],
-      },
+    const organizerScreen = new OrganizerScreen(
+      this.context.concertService,
       concertReader,
+      this.context.clock,
       main,
-      () => this.switchRole('customer'),
     )
 
-    const gatePlaceholder = new PlaceholderScreen(
-      {
-        roleLabel: 'Gate Agent',
-        heading: 'Gate entrance validation — Stage 2 placeholder',
-        description:
-          'This role selector is wired for Stage 1 architecture verification. Full entrance validation terminal and scan log will be implemented in Stage 2.',
-        plannedFeatures: [
-          'Select any concert and inspect its live entrance opening and closing window.',
-          'Validate customer Ticket IDs through TicketService.validateTicket().',
-          'Display accepted or rejected entrance decisions while preventing duplicate scans.',
-        ],
-      },
+    const gateScreen = new GateScreen(
+      this.context.ticketService,
       concertReader,
+      this.context.clock,
       main,
-      () => this.switchRole('customer'),
     )
 
     this.screens = new Map<ScreenKey, Screen>([
       ['explore', this.salesScreen],
       ['my-tickets', this.myTicketsScreen],
-      ['organizer', organizerPlaceholder],
-      ['gate', gatePlaceholder],
+      ['organizer', organizerScreen],
+      ['gate', gateScreen],
     ])
   }
 
@@ -267,8 +248,8 @@ class AppController {
 
     const roles: Array<{ value: UserRole; label: string }> = [
       { value: 'customer', label: 'Customer' },
-      { value: 'organizer', label: 'Organizer (Stage 2)' },
-      { value: 'gate', label: 'Gate Agent (Stage 2)' },
+      { value: 'organizer', label: 'Organizer' },
+      { value: 'gate', label: 'Gate Agent' },
     ]
 
     for (const role of roles) {
@@ -474,6 +455,7 @@ class AppController {
     this.activeCustomerId = this.context.seedSummary.customerIds[0] ?? 'CUST-001'
     this.activeRole = 'customer'
     this.activeScreenKey = 'explore'
+    this.isDemoDrawerOpen = false
     this.clockErrorMessage = null
     this.buildShellAndScreens()
     this.renderCurrentScreen()
@@ -486,7 +468,7 @@ class AppController {
       createEl(
         'span',
         undefined,
-        'TicketFlow — University OOP Final Project (DAUST) · Stage 1 Customer Experience',
+        'TicketFlow — University OOP Final Project (DAUST)',
       ),
       createEl(
         'span',

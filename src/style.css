@@ -1402,6 +1402,7 @@ a:focus-visible {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .ticket-concert-title {
@@ -1616,6 +1617,409 @@ a:focus-visible {
 }
 
 /* ===========================
+   Organizer Dashboard & Form
+   =========================== */
+
+.organizer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.organizer-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.organizer-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.organizer-id-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.genre-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f8fafc;
+}
+
+.organizer-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 12px 0;
+  border-top: 1px dashed var(--border-strong);
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+.occupancy-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.occupancy-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.occupancy-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #11141e;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.occupancy-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light));
+  transition: width 0.2s ease;
+}
+
+.create-concert-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-section-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.inline-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-input-row .text-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.form-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ===========================
+   Interactive Seat Builder
+   =========================== */
+
+.seat-builder-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.seat-builder-editor,
+.seat-builder-preview {
+  background: #12151f;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.builder-sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.builder-sub-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.checkbox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.checkbox-pill input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.configured-groups-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.configured-group-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--seat-standard);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.configured-group-card.group-vip {
+  border-left-color: var(--seat-vip);
+}
+
+.configured-group-card.group-custom {
+  border-left-color: var(--seat-custom);
+}
+
+.configured-group-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.configured-group-title {
+  margin: 0 0 3px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.configured-group-meta,
+.configured-group-flags {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.mini-seat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-seat-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+
+.mini-seat-more {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  padding-left: 4px;
+}
+
+/* ===========================
+   Gate Agent Terminal
+   =========================== */
+
+.gate-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.gate-terminal-panel,
+.gate-log-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gate-select {
+  width: 100%;
+}
+
+.gate-concert-card {
+  background: #12151f;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gate-ticket-input {
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  min-height: 48px;
+  padding: 12px 14px;
+}
+
+.gate-decision {
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  border: 1.5px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.decision-granted {
+  background: var(--status-success-bg);
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #ecfdf5;
+}
+
+.decision-denied {
+  background: var(--status-error-bg);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #fef2f2;
+}
+
+.gate-decision-title {
+  margin: 0;
+  font-size: 1.24rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.gate-decision-detail {
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.gate-log-counts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gate-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.gate-log-item {
+  background: #12151f;
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--status-success);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gate-log-item.log-denied {
+  border-left-color: var(--status-error);
+}
+
+.gate-log-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gate-log-concert {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.gate-log-reason {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #fca5a5;
+}
+
+/* ===========================
    Responsive Breakpoints
    =========================== */
 
@@ -1636,8 +2040,14 @@ a:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .tickets-grid {
+  .tickets-grid,
+  .organizer-grid,
+  .gate-layout {
     grid-template-columns: 1fr;
+  }
+
+  .form-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -1701,7 +2111,16 @@ a:focus-visible {
     padding: 18px;
   }
 
-  .ticket-details-grid {
+  .ticket-details-grid,
+  .organizer-schedule-grid,
+  .form-grid-2,
+  .form-grid-3 {
     grid-template-columns: 1fr;
+  }
+
+  .form-card,
+  .gate-terminal-panel,
+  .gate-log-panel {
+    padding: 18px;
   }
 }
