@@ -54,6 +54,7 @@ TicketFlow supports three actors (**Organizer**, **Customer**, and **Gate Agent*
 
 **Alternative / refused cases** (nothing changes)
 - Concert ID is not found in the repository.
+- Any concert schedule date or the cancellation timestamp `now` is not a valid `Date` (`"Invalid date provided."`).
 - Concert is already `CANCELLED`.
 - Concert has already started (`now >= startDateTime`).
 

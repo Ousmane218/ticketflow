@@ -192,7 +192,7 @@ classDiagram
             +getVenue() string
             +getGenre() string
             +getSupportingActs() string[]
-            +getStatus() ConcertStatus
+            +getStatus(now?: Date) ConcertStatus
             +getStartDateTime() Date
             +getEndDateTime() Date
             +getEntranceOpeningTime() Date
@@ -301,4 +301,4 @@ classDiagram
   - `RefundResult` (`src/services/TicketService.ts`): `{ ok: true; amount: number } | { ok: false; reason: string }`
   - `ValidationResult` (`src/services/TicketService.ts`): `{ ok: true } | { ok: false; reason: string }`
 - **File Casing Note:** `VipSeat` is declared in `src/domain/VIPSeat.ts`.
-- **Enum Status Note:** `ConcertStatus.COMPLETED` is defined in `src/domain/ConcertStatus.ts` but is not currently assigned by `Concert` or `ConcertService`; ended concerts are detected via `Concert.hasEnded(now)`.
+- **Enum Status Note:** `Concert.getStatus(now?: Date)` dynamically returns `ConcertStatus.COMPLETED` when `status === ConcertStatus.SCHEDULED` and `hasEnded(now)` is true, without mutating the internal `status` field. Cancelled concerts always return `ConcertStatus.CANCELLED` regardless of `now`.

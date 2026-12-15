@@ -1,4 +1,5 @@
 import type { Concert } from '../domain/Concert.ts'
+import { ConcertStatus } from '../domain/ConcertStatus.ts'
 import type { TicketService } from '../services/TicketService.ts'
 import type { Clock } from './AppClock.ts'
 import type { ConcertReader, Screen } from './Screen.ts'
@@ -214,15 +215,23 @@ export class GateScreen implements Screen {
       ),
     )
 
+    const status = concert.getStatus(now)
+    const statusBadgeClass =
+      status === ConcertStatus.CANCELLED
+        ? 'badge-cancelled'
+        : status === ConcertStatus.COMPLETED
+          ? 'badge-refunded'
+          : 'badge-used'
+
     const badges = createEl('div', 'category-tags')
     badges.append(
-      createEl(
-        'span',
-        `status-badge ${concert.isCancelled() ? 'badge-cancelled' : 'badge-used'}`,
-        concert.getStatus(),
-      ),
-      createEl('span', `status-badge ${windowState.badgeClass}`, windowState.label),
+      createEl('span', `status-badge ${statusBadgeClass}`, status),
     )
+    if (status === ConcertStatus.SCHEDULED) {
+      badges.append(
+        createEl('span', `status-badge ${windowState.badgeClass}`, windowState.label),
+      )
+    }
     top.append(meta, badges)
 
     const timesGrid = createEl('div', 'organizer-schedule-grid')
@@ -237,8 +246,9 @@ export class GateScreen implements Screen {
   }
 
   private getShortWindowLabel(concert: Concert, now: Date): string {
-    if (concert.isCancelled()) return 'Cancelled'
-    if (concert.hasEnded(now)) return 'Ended'
+    const status = concert.getStatus(now)
+    if (status === ConcertStatus.CANCELLED) return 'Cancelled'
+    if (status === ConcertStatus.COMPLETED) return 'Completed'
     if (now.getTime() >= concert.getEntranceOpeningTime().getTime()) return 'Doors open'
     return 'Not open yet'
   }
@@ -247,16 +257,17 @@ export class GateScreen implements Screen {
     concert: Concert,
     now: Date,
   ): { label: string; badgeClass: string; description: string } {
-    if (concert.isCancelled()) {
+    const status = concert.getStatus(now)
+    if (status === ConcertStatus.CANCELLED) {
       return {
         label: 'Cancelled',
         badgeClass: 'badge-cancelled',
         description: 'This concert is cancelled. Entry is closed.',
       }
     }
-    if (concert.hasEnded(now)) {
+    if (status === ConcertStatus.COMPLETED) {
       return {
-        label: 'Ended',
+        label: 'Completed',
         badgeClass: 'badge-refunded',
         description: 'This concert has ended. Entry is closed.',
       }
