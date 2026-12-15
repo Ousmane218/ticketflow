@@ -67,7 +67,12 @@ export class Concert implements Identifiable {
     return [...this.supportingActs];
   }
 
-  getStatus(): ConcertStatus {
+  getStatus(now: Date = new Date()): ConcertStatus {
+    
+    if(this.hasEnded(now) && this.status === ConcertStatus.SCHEDULED)
+    {
+       return ConcertStatus.COMPLETED;
+    }
     return this.status;
   }
 

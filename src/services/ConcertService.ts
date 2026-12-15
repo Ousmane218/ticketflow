@@ -138,6 +138,19 @@ if (
       };
     }
 
+    const dates = [concert.getEntranceOpeningTime(), concert.getStartDateTime(), concert.getEndDateTime(), now];
+
+    if (
+      dates.some(
+        (d) => !(d instanceof Date) || Number.isNaN(d.getTime())
+      )
+    ) {
+      return {
+        ok: false,
+        reason: "Invalid date provided.",
+      };
+    }
+
     if (concert.isCancelled()) {
       return {
         ok: false,
