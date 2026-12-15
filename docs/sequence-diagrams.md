@@ -2,6 +2,77 @@
 
 ---
 
+## Member A: Concert Management (Felix)
+
+### 1. Create Concert
+
+```mermaid
+sequenceDiagram
+    actor Org as Organizer
+    participant UI as organizerScreen: OrganizerScreen
+    participant CS as concertService: ConcertService
+    participant CR as concerts: Repository(Concert)
+    participant C as concert: Concert
+
+    Org->>UI: fills event details, schedule, and seats, submits
+    UI->>CS: createConcert(id, title, artist, venue, opening, start, end, seats, now, genre)
+    CS->>CR: findById(id)
+    CR-->>CS: existing | undefined
+
+    alt invalid fields/dates, duplicate id, empty seats, invalid schedule, past start, duplicate seat id, or invalid price
+        CS-->>UI: { ok: false, reason }
+        UI-->>Org: displays validation error reason
+    else all validations pass
+        create participant C
+        CS->>C: new Concert(id, title, artist, venue, opening, start, end, seats, genre)
+        CS->>CR: save(concert)
+        CS-->>UI: { ok: true, reason, concert }
+        UI-->>Org: refreshes dashboard with new concert
+    end
+```
+
+### 2. Cancel Concert
+```mermaid
+sequenceDiagram
+    actor Org as Organizer
+    participant UI as organizerScreen: OrganizerScreen
+    participant CS as concertService: ConcertService
+    participant CR as concerts: Repository(Concert)
+    participant C as concert: Concert
+
+    Org->>UI: confirms cancellation of concertId
+    UI->>CS: cancelConcert(concertId, now)
+    CS->>CR: findById(concertId)
+    CR-->>CS: concert | undefined
+
+    alt concert not found
+        CS-->>UI: { ok: false, reason }
+        UI-->>Org: displays rejection reason
+    else concert found
+        CS->>C: getEntranceOpeningTime() / getStartDateTime() / getEndDateTime()
+        C-->>CS: schedule dates
+        alt any concert date or now is invalid (NaN)
+            CS-->>UI: { ok: false, reason: "Invalid date provided." }
+            UI-->>Org: displays rejection reason
+        else all dates valid
+            CS->>C: isCancelled()
+            C-->>CS: cancelled: boolean
+            CS->>C: hasStarted(now)
+            C-->>CS: started: boolean
+
+            alt already cancelled or already started
+                CS-->>UI: { ok: false, reason }
+                UI-->>Org: displays rejection reason
+            else scheduled and not yet started
+                CS->>C: cancelConcert()
+                CS->>CR: save(concert)
+                CS-->>UI: { ok: true, reason }
+                UI-->>Org: refreshes dashboard (status = CANCELLED)
+            end
+        end
+    end
+```
+
 ## Member B: Buy Ticket (Pierre)
 
 ```mermaid
@@ -200,77 +271,3 @@ sequenceDiagram
 ```
 
 ---
-
-## Supplemental Project Documentation: Concert Management Flows
-
-*Note: The two sequence diagrams below were added as supplemental project documentation during final integration to cover the remaining two system use cases implemented in `ConcertService.ts`.*
-
-### 4. Create Concert
-
-```mermaid
-sequenceDiagram
-    actor Org as Organizer
-    participant UI as organizerScreen: OrganizerScreen
-    participant CS as concertService: ConcertService
-    participant CR as concerts: Repository(Concert)
-    participant C as concert: Concert
-
-    Org->>UI: fills event details, schedule, and seats, submits
-    UI->>CS: createConcert(id, title, artist, venue, opening, start, end, seats, now, genre)
-    CS->>CR: findById(id)
-    CR-->>CS: existing | undefined
-
-    alt invalid fields/dates, duplicate id, empty seats, invalid schedule, past start, duplicate seat id, or invalid price
-        CS-->>UI: { ok: false, reason }
-        UI-->>Org: displays validation error reason
-    else all validations pass
-        create participant C
-        CS->>C: new Concert(id, title, artist, venue, opening, start, end, seats, genre)
-        CS->>CR: save(concert)
-        CS-->>UI: { ok: true, reason, concert }
-        UI-->>Org: refreshes dashboard with new concert
-    end
-```
-
-### 5. Cancel Concert
-
-```mermaid
-sequenceDiagram
-    actor Org as Organizer
-    participant UI as organizerScreen: OrganizerScreen
-    participant CS as concertService: ConcertService
-    participant CR as concerts: Repository(Concert)
-    participant C as concert: Concert
-
-    Org->>UI: confirms cancellation of concertId
-    UI->>CS: cancelConcert(concertId, now)
-    CS->>CR: findById(concertId)
-    CR-->>CS: concert | undefined
-
-    alt concert not found
-        CS-->>UI: { ok: false, reason }
-        UI-->>Org: displays rejection reason
-    else concert found
-        CS->>C: getEntranceOpeningTime() / getStartDateTime() / getEndDateTime()
-        C-->>CS: schedule dates
-        alt any concert date or now is invalid (NaN)
-            CS-->>UI: { ok: false, reason: "Invalid date provided." }
-            UI-->>Org: displays rejection reason
-        else all dates valid
-            CS->>C: isCancelled()
-            C-->>CS: cancelled: boolean
-            CS->>C: hasStarted(now)
-            C-->>CS: started: boolean
-
-            alt already cancelled or already started
-                CS-->>UI: { ok: false, reason }
-                UI-->>Org: displays rejection reason
-            else scheduled and not yet started
-                CS->>C: cancelConcert()
-                CS->>CR: save(concert)
-                CS-->>UI: { ok: true, reason }
-                UI-->>Org: refreshes dashboard (status = CANCELLED)
-            end
-        end
-    end
-```
