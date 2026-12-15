@@ -4,6 +4,7 @@ import type { TicketService } from '../services/TicketService.ts'
 import type { Clock } from './AppClock.ts'
 import type { Screen } from './Screen.ts'
 import {
+  attachDialogFocusTrap,
   copyToClipboard,
   createEl,
   formatCurrency,
@@ -33,6 +34,8 @@ export class MyTicketsScreen implements Screen {
   private activeFilter: TicketFilter = 'ALL'
   private feedback: RefundFeedback = null
   private pendingRefundTicket: Ticket | null = null
+  private pendingFocusRestoreTicketId: string | null = null
+  private detachDialogTrap: (() => void) | null = null
 
   constructor(
     ticketService: TicketService,
@@ -51,12 +54,17 @@ export class MyTicketsScreen implements Screen {
   }
 
   public clearCustomerFeedback(): void {
+    this.detachDialogTrap?.()
+    this.detachDialogTrap = null
     this.feedback = null
     this.pendingRefundTicket = null
+    this.pendingFocusRestoreTicketId = null
     this.activeFilter = 'ALL'
   }
 
   public render(): void {
+    this.detachDialogTrap?.()
+    this.detachDialogTrap = null
     this.root.replaceChildren()
 
     const customerId = this.getCustomerId()
@@ -71,7 +79,7 @@ export class MyTicketsScreen implements Screen {
       createEl(
         'p',
         'page-subtitle',
-        `Viewing ticket history for ${customerName} (${customerId}) — simulated customer identity.`,
+        `Tickets for ${customerName} (simulated customer).`,
       ),
     )
 
@@ -181,6 +189,13 @@ export class MyTicketsScreen implements Screen {
 
     if (this.pendingRefundTicket) {
       this.root.append(this.buildRefundConfirmationDialog(this.pendingRefundTicket))
+    } else if (this.pendingFocusRestoreTicketId) {
+      const targetId = this.pendingFocusRestoreTicketId
+      this.pendingFocusRestoreTicketId = null
+      const restoreBtn = this.root.querySelector<HTMLElement>(
+        `[data-refund-ticket-id="${CSS.escape(targetId)}"]`,
+      )
+      restoreBtn?.focus()
     }
   }
 
@@ -298,6 +313,7 @@ export class MyTicketsScreen implements Screen {
         'Request refund',
       )
       refundBtn.type = 'button'
+      refundBtn.dataset.refundTicketId = ticket.getId()
       refundBtn.addEventListener('click', () => {
         this.pendingRefundTicket = ticket
         this.feedback = null
@@ -365,7 +381,7 @@ export class MyTicketsScreen implements Screen {
     const serviceAuthorityLine = createEl(
       'p',
       'checkout-note',
-      'Eligibility is verified directly by TicketService using the active application clock.',
+      'Refund eligibility is verified automatically based on the current time and event status.',
     )
 
     policyBox.append(standardLine, cancellationLine, serviceAuthorityLine)
@@ -378,17 +394,12 @@ export class MyTicketsScreen implements Screen {
     confirmBtn.type = 'button'
 
     const closeDialog = (): void => {
-      document.removeEventListener('keydown', onKeyDown)
+      this.pendingFocusRestoreTicketId = ticket.getId()
       this.pendingRefundTicket = null
       this.render()
     }
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        closeDialog()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
+    this.detachDialogTrap = attachDialogFocusTrap(dialog, closeDialog)
 
     backdrop.addEventListener('click', (event) => {
       if (event.target === backdrop) {
@@ -399,7 +410,6 @@ export class MyTicketsScreen implements Screen {
     cancelBtn.addEventListener('click', closeDialog)
 
     confirmBtn.addEventListener('click', () => {
-      document.removeEventListener('keydown', onKeyDown)
       const result = this.ticketService.requestRefund(
         ticket.getId(),
         this.getCustomerId(),
@@ -415,6 +425,7 @@ export class MyTicketsScreen implements Screen {
           seatLabel: ticket.getSeat().getLabel(),
         }
       } else {
+        this.pendingFocusRestoreTicketId = ticket.getId()
         this.feedback = {
           kind: 'error',
           reason: result.reason,

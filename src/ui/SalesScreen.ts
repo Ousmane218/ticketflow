@@ -241,7 +241,7 @@ export class SalesScreen implements Screen {
         createEl(
           'p',
           'empty-state-desc',
-          'All scheduled events have either started, sold out, or been cancelled for the current clock time.',
+          'No upcoming concerts are currently open for ticket sales.',
         ),
       )
       host.append(empty)
@@ -624,11 +624,11 @@ export class SalesScreen implements Screen {
       const box = createEl('div', 'checkout-summary-box')
 
       box.append(
-        this.buildSummaryRow('Customer (Demo)', `${this.getCustomerName()} (${this.getCustomerId()})`),
+        this.buildSummaryRow('Customer', `${this.getCustomerName()} (simulated)`),
         this.buildSummaryRow('Concert', concert.getTitle()),
         this.buildSummaryRow('Seat', selectedSeat.getLabel()),
         this.buildSummaryRow('Category', category.name),
-        this.buildSummaryRow('Seat ID', selectedSeat.getId()),
+        this.buildSummaryRow('Seat code', selectedSeat.getId()),
       )
 
       if (category.perks.length > 0) {
@@ -672,7 +672,7 @@ export class SalesScreen implements Screen {
       createEl(
         'p',
         'checkout-note',
-        'Box office rules apply: up to 5 non-refunded tickets per customer per concert. SalesService validates every booking.',
+        'Limit: up to 5 active tickets per customer per concert. Demo checkout — no real payment is processed.',
       ),
     )
 
@@ -778,7 +778,7 @@ export class SalesScreen implements Screen {
       createEl(
         'p',
         'empty-state-desc',
-        'The selected concert has sold out, started, or been cancelled under the current clock time.',
+        'This concert is sold out, has already started, or has been cancelled.',
       ),
     )
 

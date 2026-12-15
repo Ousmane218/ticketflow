@@ -284,7 +284,7 @@ class AppController {
 
     const left = createEl('div', 'demo-strip-left')
     left.append(
-      createEl('span', 'demo-pill', 'Demo mode'),
+      createEl('span', 'demo-pill', 'Demo'),
       createEl(
         'span',
         'demo-strip-note',
@@ -304,8 +304,8 @@ class AppController {
         'span',
         undefined,
         isSimulated
-          ? `Simulated time: ${formatFullDateTime(currentNow)}`
-          : `Live time: ${formatFullDateTime(currentNow)}`,
+          ? `Simulated: ${formatFullDateTime(currentNow)}`
+          : `Live: ${formatFullDateTime(currentNow)}`,
       ),
     )
     left.append(clockPill)
@@ -314,7 +314,7 @@ class AppController {
     const toggleBtn = createEl(
       'button',
       'demo-toggle-btn',
-      this.isDemoDrawerOpen ? 'Hide time controls' : 'Demo clock',
+      this.isDemoDrawerOpen ? 'Hide controls' : 'Demo controls',
     )
     toggleBtn.type = 'button'
     toggleBtn.setAttribute('aria-expanded', String(this.isDemoDrawerOpen))
@@ -326,8 +326,8 @@ class AppController {
 
     const resetBtn = createEl(
       'button',
-      'demo-toggle-btn',
-      'Reset demo & live time',
+      'demo-toggle-btn demo-reset-desktop',
+      'Reset demo',
     )
     resetBtn.type = 'button'
     resetBtn.addEventListener('click', () => {
@@ -350,11 +350,11 @@ class AppController {
 
     const top = createEl('div', 'demo-drawer-header')
     top.append(
-      createEl('p', 'demo-drawer-title', 'Simulated Demonstration Clock (AppClock)'),
+      createEl('p', 'demo-drawer-title', 'Demonstration clock & reset'),
       createEl(
         'p',
         'demo-drawer-note',
-        'Every service receives time from this single injected Clock without modifying global Date or production rules. Moving time backward is blocked to protect mutable in-memory ticket and seat consistency; use "Reset demo & live time" to restart cleanly.',
+        'Simulated identities and fictional events (no real login or payments). Step time forward to test deadlines and entrance windows; use "Reset demo" to restore live time and sample data.',
       ),
     )
     drawer.append(top)
@@ -433,7 +433,13 @@ class AppController {
       this.applySimulatedTime(new Date(input.value))
     })
 
-    customRow.append(field, applyBtn)
+    const resetDrawerBtn = createEl('button', 'btn btn-ghost btn-sm', 'Reset demo & live time')
+    resetDrawerBtn.type = 'button'
+    resetDrawerBtn.addEventListener('click', () => {
+      this.resetDemoState()
+    })
+
+    customRow.append(field, applyBtn, resetDrawerBtn)
     drawer.append(customRow)
     return drawer
   }
@@ -468,12 +474,12 @@ class AppController {
       createEl(
         'span',
         undefined,
-        'TicketFlow — University OOP Final Project (DAUST)',
+        'TicketFlow — Concert Ticketing Platform',
       ),
       createEl(
         'span',
         undefined,
-        'Fictional demonstration events · In-memory repositories',
+        'Simulated identities & fictional demonstration events',
       ),
     )
     footer.append(inner)

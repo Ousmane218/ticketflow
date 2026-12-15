@@ -5,6 +5,7 @@ import type { Clock } from './AppClock.ts'
 import type { ConcertReader, Screen } from './Screen.ts'
 import { SeatBuilder } from './SeatBuilder.ts'
 import {
+  attachDialogFocusTrap,
   createEl,
   formatCurrency,
   formatDateTimeLocalInput,
@@ -49,11 +50,14 @@ export class OrganizerScreen implements Screen {
   private statusFilter: OrganizerFilter = 'ALL'
   private feedback: OrganizerFeedback = null
   private pendingCancelConcert: Concert | null = null
+  private pendingFocusRestoreConcertId: string | null = null
+  private detachDialogTrap: (() => void) | null = null
 
   private formState: ConcertFormState
   private readonly seatBuilder: SeatBuilder
   private seatBuilderHost: HTMLElement | null = null
   private reviewHost: HTMLElement | null = null
+  private formFeedbackHost: HTMLElement | null = null
 
   constructor(
     concertService: ConcertService,
@@ -67,14 +71,18 @@ export class OrganizerScreen implements Screen {
     this.root = root
     this.formState = this.createDefaultFormState()
     this.seatBuilder = new SeatBuilder(() => {
+      this.clearStaleFormError()
       this.refreshBuilderAndReview()
     })
   }
 
   public render(): void {
+    this.detachDialogTrap?.()
+    this.detachDialogTrap = null
     this.root.replaceChildren()
     this.seatBuilderHost = null
     this.reviewHost = null
+    this.formFeedbackHost = null
 
     if (this.mode === 'create') {
       this.renderCreateView()
@@ -95,7 +103,7 @@ export class OrganizerScreen implements Screen {
       createEl(
         'p',
         'page-subtitle',
-        'Create concerts with custom seating maps, monitor occupancy, and manage cancellations through ConcertService.',
+        'Manage upcoming concerts, track seat occupancy, and handle cancellations.',
       ),
     )
 
@@ -149,6 +157,13 @@ export class OrganizerScreen implements Screen {
 
     if (this.pendingCancelConcert) {
       this.root.append(this.buildCancelDialog(this.pendingCancelConcert))
+    } else if (this.pendingFocusRestoreConcertId) {
+      const targetId = this.pendingFocusRestoreConcertId
+      this.pendingFocusRestoreConcertId = null
+      const restoreBtn = this.root.querySelector<HTMLElement>(
+        `[data-cancel-concert-id="${CSS.escape(targetId)}"]`,
+      )
+      restoreBtn?.focus()
     }
   }
 
@@ -322,7 +337,7 @@ export class OrganizerScreen implements Screen {
       return null
     }
     if (concert.hasEnded(now)) {
-      return { text: 'Ended (display)', className: 'badge-used' }
+      return { text: 'Ended', className: 'badge-used' }
     }
     if (concert.hasStarted(now)) {
       return { text: 'In progress', className: 'badge-refunded' }
@@ -430,7 +445,7 @@ export class OrganizerScreen implements Screen {
       )
     } else {
       const noteText = concert.hasStarted(now)
-        ? 'Concert has started — ConcertService blocks cancellation after start.'
+        ? 'Already started — cancellation is no longer available.'
         : 'Scheduled — eligible for cancellation before start time.'
       footer.append(createEl('span', 'ticket-status-note', noteText))
 
@@ -440,6 +455,7 @@ export class OrganizerScreen implements Screen {
         'Cancel concert',
       )
       cancelBtn.type = 'button'
+      cancelBtn.dataset.cancelConcertId = concert.getId()
       cancelBtn.addEventListener('click', () => {
         this.pendingCancelConcert = concert
         this.feedback = null
@@ -497,17 +513,12 @@ export class OrganizerScreen implements Screen {
     confirmBtn.type = 'button'
 
     const closeDialog = (): void => {
-      document.removeEventListener('keydown', onKeyDown)
+      this.pendingFocusRestoreConcertId = concert.getId()
       this.pendingCancelConcert = null
       this.render()
     }
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        closeDialog()
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
+    this.detachDialogTrap = attachDialogFocusTrap(dialog, closeDialog)
 
     backdrop.addEventListener('click', (event) => {
       if (event.target === backdrop) {
@@ -518,7 +529,6 @@ export class OrganizerScreen implements Screen {
     keepBtn.addEventListener('click', closeDialog)
 
     confirmBtn.addEventListener('click', () => {
-      document.removeEventListener('keydown', onKeyDown)
       const result = this.concertService.cancelConcert(
         concert.getId(),
         this.clock.now(),
@@ -532,6 +542,7 @@ export class OrganizerScreen implements Screen {
           detail: `"${concert.getTitle()}" (${concert.getId()}) has been cancelled. Ticket sales are now closed and active ticket holders may request a cancellation refund.`,
         }
       } else {
+        this.pendingFocusRestoreConcertId = concert.getId()
         this.feedback = {
           kind: 'error',
           title: 'Cancellation rejected',
@@ -607,15 +618,18 @@ export class OrganizerScreen implements Screen {
       createEl(
         'p',
         'page-subtitle',
-        'Configure event metadata, schedule windows, and seating subclasses. Submitted directly to ConcertService.createConcert().',
+        'Configure your event details, schedule, and seating arrangement.',
       ),
     )
     header.append(headerText)
     this.root.append(header)
 
+    const feedbackHost = createEl('div', 'organizer-form-feedback')
+    this.formFeedbackHost = feedbackHost
     if (this.feedback) {
-      this.root.append(this.buildFeedbackBanner(this.feedback))
+      feedbackHost.append(this.buildFeedbackBanner(this.feedback))
     }
+    this.root.append(feedbackHost)
 
     const form = createEl('form', 'create-concert-form')
     form.noValidate = true
@@ -642,6 +656,7 @@ export class OrganizerScreen implements Screen {
     idInput.value = this.formState.id
     idInput.addEventListener('input', () => {
       this.formState.id = idInput.value
+      this.clearStaleFormError()
       this.refreshReviewSection()
     })
     const genBtn = createEl('button', 'btn btn-ghost btn-sm', 'Generate')
@@ -649,6 +664,7 @@ export class OrganizerScreen implements Screen {
     genBtn.addEventListener('click', () => {
       this.formState.id = this.generateNextConcertId()
       idInput.value = this.formState.id
+      this.clearStaleFormError()
       this.refreshReviewSection()
     })
     idRow.append(idInput, genBtn)
@@ -658,30 +674,27 @@ export class OrganizerScreen implements Screen {
       idField,
       this.buildTextInput('create-concert-title', 'Concert title', this.formState.title, 'e.g. Teranga Nights Live', (v) => {
         this.formState.title = v
+        this.clearStaleFormError()
         this.refreshReviewSection()
       }),
       this.buildTextInput('create-concert-artist', 'Headlining artist', this.formState.artist, 'e.g. Baaba & Orchestra', (v) => {
         this.formState.artist = v
+        this.clearStaleFormError()
         this.refreshReviewSection()
       }),
       this.buildTextInput('create-concert-venue', 'Venue', this.formState.venue, 'e.g. Dakar Arena', (v) => {
         this.formState.venue = v
+        this.clearStaleFormError()
         this.refreshReviewSection()
       }),
       this.buildTextInput('create-concert-genre', 'Genre (optional)', this.formState.genre, 'e.g. Afrobeats, Acoustic, Mbalax, Jazz', (v) => {
         this.formState.genre = v
+        this.clearStaleFormError()
         this.refreshReviewSection()
       }),
     )
 
-    sec1.append(
-      sec1Grid,
-      createEl(
-        'p',
-        'checkout-note',
-        'Note: Supporting acts are omitted here because ConcertService.createConcert() does not expose a supporting-acts parameter.',
-      ),
-    )
+    sec1.append(sec1Grid)
 
     // 2. Scheduling
     const sec2 = createEl('section', 'form-card')
@@ -690,21 +703,24 @@ export class OrganizerScreen implements Screen {
       createEl(
         'p',
         'page-subtitle',
-        'Doors must open at or before the start time, the start time must be in the future relative to the active clock, and start must be strictly before end.',
+        'Doors must open by start time, the concert must start in the future, and start must be before end.',
       ),
     )
     const sec2Grid = createEl('div', 'form-grid-3')
     sec2Grid.append(
       this.buildDateTimeInput('create-opening', 'Entrance opening date & time', this.formState.openingInput, (v) => {
         this.formState.openingInput = v
+        this.clearStaleFormError()
         this.refreshReviewSection()
       }),
       this.buildDateTimeInput('create-start', 'Concert start date & time', this.formState.startInput, (v) => {
         this.formState.startInput = v
+        this.clearStaleFormError()
         this.refreshReviewSection()
       }),
       this.buildDateTimeInput('create-end', 'Concert end date & time', this.formState.endInput, (v) => {
         this.formState.endInput = v
+        this.clearStaleFormError()
         this.refreshReviewSection()
       }),
     )
@@ -717,7 +733,7 @@ export class OrganizerScreen implements Screen {
       createEl(
         'p',
         'page-subtitle',
-        'Build one or more seating groups. Each group generates real StandardSeat, VipSeat, or CustomSeat objects with deterministic unique IDs.',
+        'Add one or more seating sections with your preferred categories and ticket prices.',
       ),
     )
     const builderHost = createEl('div')
@@ -748,6 +764,13 @@ export class OrganizerScreen implements Screen {
 
     form.append(sec1, sec2, sec3, sec4)
     this.root.append(form)
+  }
+
+  private clearStaleFormError(): void {
+    if (this.feedback?.kind === 'error') {
+      this.feedback = null
+      this.formFeedbackHost?.replaceChildren()
+    }
   }
 
   private refreshBuilderAndReview(): void {

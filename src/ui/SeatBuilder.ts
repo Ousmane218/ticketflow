@@ -321,9 +321,9 @@ export class SeatBuilder {
     const typeSelect = createEl('select', 'text-input')
     typeSelect.id = 'sb-seat-type'
     const typeOptions: Array<{ value: SeatSubclassType; label: string }> = [
-      { value: 'standard', label: 'StandardSeat' },
-      { value: 'vip', label: 'VipSeat' },
-      { value: 'custom', label: 'CustomSeat' },
+      { value: 'standard', label: 'Standard' },
+      { value: 'vip', label: 'VIP' },
+      { value: 'custom', label: 'Custom category' },
     ]
     for (const opt of typeOptions) {
       const o = document.createElement('option')
@@ -547,7 +547,7 @@ export class SeatBuilder {
       return
     }
     if (this.draft.seatType === 'custom' && !this.draft.categoryName.trim()) {
-      this.validationError = 'Custom category name is required for CustomSeat.'
+      this.validationError = 'Please enter a name for this custom seat category.'
       this.onChange()
       return
     }
@@ -595,7 +595,7 @@ export class SeatBuilder {
     if (this.groups.length === 0) {
       const empty = createEl('div', 'checkout-empty')
       empty.textContent =
-        'No seats configured yet. Add at least one seat group above — ConcertService requires at least one seat per concert.'
+        'No seats configured yet. Add at least one seating section above.'
       preview.append(empty)
       return preview
     }
@@ -617,7 +617,7 @@ export class SeatBuilder {
       const endNumber = group.startNumber + group.quantity - 1
       const idRange = group.idPrefix
         ? `${group.idPrefix}-${group.row}${group.startNumber} .. ${group.idPrefix}-${group.row}${endNumber}`
-        : '(empty ID prefix — rejected by ConcertService)'
+        : '(enter a seat ID prefix)'
 
       titleGroup.append(
         createEl(

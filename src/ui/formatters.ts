@@ -298,3 +298,53 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false
   }
 }
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Attaches Escape dismissal and Tab/Shift+Tab focus containment to a modal dialog.
+ * Returns a cleanup callback to detach the keydown listener on close.
+ */
+export function attachDialogFocusTrap(
+  dialog: HTMLElement,
+  onDismiss: () => void,
+): () => void {
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      onDismiss()
+      return
+    }
+
+    if (event.key !== 'Tab') {
+      return
+    }
+
+    const focusables = Array.from(
+      dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+    )
+    if (focusables.length === 0) {
+      return
+    }
+
+    const first = focusables[0]!
+    const last = focusables[focusables.length - 1]!
+    const active = document.activeElement
+
+    if (event.shiftKey) {
+      if (active === first || !dialog.contains(active)) {
+        event.preventDefault()
+        last.focus()
+      }
+    } else if (active === last || !dialog.contains(active)) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
+  document.addEventListener('keydown', onKeyDown)
+  return () => {
+    document.removeEventListener('keydown', onKeyDown)
+  }
+}

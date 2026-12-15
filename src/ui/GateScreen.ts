@@ -50,11 +50,11 @@ export class GateScreen implements Screen {
     const header = createEl('div', 'page-header')
     const headerText = createEl('div')
     headerText.append(
-      createEl('h1', 'page-title', 'Gate entrance terminal'),
+      createEl('h1', 'page-title', 'Entrance control'),
       createEl(
         'p',
         'page-subtitle',
-        'Select an event and validate attendee Ticket IDs directly through TicketService.validateTicket().',
+        'Select a concert and verify attendee tickets.',
       ),
     )
     header.append(headerText)
@@ -144,10 +144,16 @@ export class GateScreen implements Screen {
     selectorField.append(selectorLabel, select)
     panel.append(selectorField)
 
-    // Concert & entrance window summary
-    panel.append(this.buildConcertWindowCard(selectedConcert, now))
+    // Compact status strip right above validation input so mobile agents can validate immediately
+    const windowState = this.getEntranceWindowDisplay(selectedConcert, now)
+    const statusBar = createEl('div', 'gate-status-strip')
+    statusBar.append(
+      createEl('span', `status-badge ${windowState.badgeClass}`, windowState.label),
+      createEl('span', 'ticket-status-note', windowState.description),
+    )
+    panel.append(statusBar)
 
-    // Validation form (native submit supports Enter key)
+    // Validation form prioritized above schedule details for quick mobile access
     const form = createEl('form', 'gate-form')
     form.noValidate = true
     form.addEventListener('submit', (event) => {
@@ -156,13 +162,13 @@ export class GateScreen implements Screen {
     })
 
     const inputField = createEl('div', 'field-stack')
-    const inputLabel = createEl('label', 'field-label', 'Attendee Ticket ID')
+    const inputLabel = createEl('label', 'field-label', 'Ticket ID')
     inputLabel.htmlFor = 'gate-ticket-input'
 
     const input = createEl('input', 'text-input gate-ticket-input')
     input.id = 'gate-ticket-input'
     input.type = 'text'
-    input.placeholder = 'Paste or type Ticket ID (e.g. from My Tickets) and press Enter'
+    input.placeholder = 'Enter or paste Ticket ID and press Enter'
     input.autocomplete = 'off'
     input.spellcheck = false
     input.value = this.ticketIdInput
@@ -186,6 +192,9 @@ export class GateScreen implements Screen {
     if (this.lastAttempt) {
       panel.append(this.buildDecisionCard(this.lastAttempt))
     }
+
+    // Concert & entrance window details
+    panel.append(this.buildConcertWindowCard(selectedConcert, now))
 
     return panel
   }
@@ -223,13 +232,7 @@ export class GateScreen implements Screen {
       this.buildInfoCell('Concert end', formatFullDateTime(concert.getEndDateTime())),
     )
 
-    const note = createEl(
-      'p',
-      'checkout-note',
-      `${windowState.description} Display indicator only — TicketService.validateTicket() enforces entrance rules on every scan.`,
-    )
-
-    card.append(top, timesGrid, note)
+    card.append(top, timesGrid)
     return card
   }
 
@@ -246,29 +249,29 @@ export class GateScreen implements Screen {
   ): { label: string; badgeClass: string; description: string } {
     if (concert.isCancelled()) {
       return {
-        label: 'Entrance closed (cancelled)',
+        label: 'Cancelled',
         badgeClass: 'badge-cancelled',
-        description: 'This concert is cancelled; entrance validation will be rejected.',
+        description: 'This concert is cancelled. Entry is closed.',
       }
     }
     if (concert.hasEnded(now)) {
       return {
-        label: 'Entrance closed (ended)',
+        label: 'Ended',
         badgeClass: 'badge-refunded',
-        description: 'The concert end time has passed.',
+        description: 'This concert has ended. Entry is closed.',
       }
     }
     if (now.getTime() >= concert.getEntranceOpeningTime().getTime()) {
       return {
-        label: 'Entrance open now',
+        label: 'Entrance open',
         badgeClass: 'badge-active',
-        description: 'Current clock time is inside the inclusive opening to exclusive end window.',
+        description: 'Doors are open for attendee check-in.',
       }
     }
     return {
-      label: 'Doors not open yet',
+      label: 'Doors closed',
       badgeClass: 'badge-used',
-      description: 'Current clock time is earlier than the configured entrance opening time.',
+      description: 'Doors have not opened yet.',
     }
   }
 
@@ -328,7 +331,7 @@ export class GateScreen implements Screen {
       'p',
       'gate-decision-detail',
       attempt.granted
-        ? `Ticket validated for ${attempt.concertTitle}. Ticket status is now USED and the seat remains reserved.`
+        ? `Entry confirmed for ${attempt.concertTitle}.`
         : attempt.reason ?? 'Entrance validation was rejected.',
     )
 
@@ -350,11 +353,11 @@ export class GateScreen implements Screen {
     const header = createEl('div', 'builder-sub-header')
     const titleWrap = createEl('div')
     titleWrap.append(
-      createEl('h2', 'checkout-heading', 'Session validation log'),
+      createEl('h2', 'checkout-heading', 'Validation history'),
       createEl(
         'p',
         'checkout-note',
-        'Presentation history for this demo session only (not authoritative ticket storage).',
+        'Validation history for this session.',
       ),
     )
 
@@ -387,7 +390,7 @@ export class GateScreen implements Screen {
       const empty = createEl(
         'div',
         'checkout-empty',
-        'No validation attempts yet in this session. Copy an active Ticket ID from My Tickets to test entrance validation.',
+        'No tickets checked yet in this session.',
       )
       aside.append(empty)
       return aside

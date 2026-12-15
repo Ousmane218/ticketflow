@@ -48,7 +48,7 @@ export class AppClock implements Clock {
       return {
         ok: false,
         reason:
-          'Backward time jumps are blocked to keep in-memory ticket and concert states consistent. Use "Reset Demo & Live Time" to restart.',
+          'Moving time backward is not allowed during a session. Use "Reset demo" to return to live time.',
       }
     }
 
