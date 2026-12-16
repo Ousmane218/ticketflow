@@ -11,7 +11,7 @@ sequenceDiagram
     participant UI as organizerScreen: OrganizerScreen
     participant CS as concertService: ConcertService
     participant CR as concerts: Repository(Concert)
-    participant C as concert: Concert
+   
 
     Org->>UI: fills event details, schedule, and seats, submits
     UI->>CS: createConcert(id, title, artist, venue, opening, start, end, seats, now, genre)
@@ -22,7 +22,7 @@ sequenceDiagram
         CS-->>UI: { ok: false, reason }
         UI-->>Org: displays validation error reason
     else all validations pass
-        create participant C
+        create participant C as concert: Concert
         CS->>C: new Concert(id, title, artist, venue, opening, start, end, seats, genre)
         CS->>CR: save(concert)
         CS-->>UI: { ok: true, reason, concert }
