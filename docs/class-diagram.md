@@ -1,6 +1,5 @@
 # Class Diagram — TicketFlow (Concert Ticketing)
 
-*Core overview and complete class diagram originally authored by Pierre (Member B), audited and aligned against the final `src/domain/`, `src/services/`, and `src/storage/` source files.*
 
 ## 1. Overview
 
