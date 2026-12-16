@@ -2,7 +2,6 @@
 
 ---
 
-## Member A: Concert Management (Felix)
 
 ### 1. Create Concert
 
