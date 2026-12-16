@@ -72,7 +72,7 @@ sequenceDiagram
     end
 ```
 
-## Member B: Buy Ticket (Pierre)
+##  Buy Ticket 
 
 ```mermaid
 sequenceDiagram
@@ -128,8 +128,7 @@ participant CR as concerts: InMemoryRepository
 
 ---
 
-## Member C: Ticket Lifecycle (Ousmane Soumaré)
-
+## : Ticket Lifecycle 
 ### 1. View My Tickets
 
 ```mermaid
